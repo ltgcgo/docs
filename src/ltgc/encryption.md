@@ -3,7 +3,7 @@
 ## Encryption
 Allowed encryption algorithms (and operation modes) are listed below. While actual recommendations are marked in bold, order of each entry does not imply preference, and decisions must be also made with strength and availability in mind. Constant-time implementations are an absolute requirement.
 
-This documentation does not include encryption system designs, refer to relevant materials before designing encryption systems.
+This documentation does not include encryption system designs, refer to relevant materials before designing encryption systems. Due to threats like LLM-assisted cryptography analysis towards the end of 2026, which caused various intelligence agencies like NSA to suddenly tighten their security requirements, asymmetric encryption algorithms below the 192-bit (or 128-bit for certain algorithms due to adoption reasons, namely RSA and ElGamal) comparable security strength are no longer recommended, resulting in the strikethroughs.
 
 ### Symmetric
 <div class="table-wrapper"><table>
@@ -14,7 +14,7 @@ This documentation does not include encryption system designs, refer to relevant
 	</tr></thead>
 	<tbody><tr>
 		<td><b>XChacha20</b></td>
-		<td rowspan=2>256</td>
+		<td rowspan=2><b>256</b></td>
 		<td rowspan=2>Poly1305</td>
 	</tr><tr>
 		<td>Chacha20</td>
@@ -24,7 +24,7 @@ This documentation does not include encryption system designs, refer to relevant
 		<td rowspan=4>GCM-SIV, <b>GCM</b>,<br/>CTR-HMAC</td>
 	</tr><tr>
 		<td><b>AES</b></td>
-		<td rowspan=3>128, <b>192</b>,<br/>256</td>
+		<td rowspan=3><s>128</s>, <b>192</b>,<br/>256</td>
 	</tr><tr>
 		<td>Twofish</td>
 	</tr><tr>
@@ -32,9 +32,10 @@ This documentation does not include encryption system designs, refer to relevant
 	</tr></tbody>
 </table></div>
 
-- XChacha20 allows 192-bit nonce, while Chacha20 only allows 64-bit nonce.
+- XChacha20 allows 192-bit nonce, while Chacha20 only allows 64-bit nonce (or 96-bit in the IETF variant).
 - Do not ever reuse nonce, as such misuse will cripple security.
 - Message authentication is required implicitly, as we did not list any operation mode without message authentication.
+- Read the [general purpose hashing](#general-purpose) section for a list of recommended hashing algorithms for HMAC.
 - Symmetric keys should be rotated at least once every 90 days despite the industry norm of 180, with duration shortened more and more with increased data confidentiality. Leaked symmetric keys should be revoked as soon as possible, and ephemeral keys that expire on session finishes are recommended.
 - Avoid using symmetric ciphers with less than 192-bit comparative key size if possible, as Grover's algorithm may half the security of 128-bit keys down to effectively 64-bit, reducing brute-forcing to be further within reach.
 
@@ -50,43 +51,79 @@ This documentation does not include encryption system designs, refer to relevant
 		<td rowspan=4>Key</td>
 		<td rowspan=2>✓</td>
 		<td><b>ML-KEM</b><br/>(CRYSTALS-<br/>Kyber)</td>
-		<td>512, <b>768</b>, 1024</td>
+		<td><s>512</s>, <b>768</b>, 1024</td>
 	</tr><tr>
 		<td>HQC</td>
-		<td>128, <b>192</b>, 256</td>
+		<td><s>128</s>, <b>192</b>, 256</td>
 	</tr><tr>
 		<td rowspan=2>✕</td>
 		<td><b>X448</b></td>
 		<td>224</td>
 	</tr><tr>
-		<td>X25519</td>
-		<td>128</td>
+		<td><s>X25519</s></td>
+		<td><s>128</s></td>
 	</tr><tr>
 		<td rowspan=5>Signa­ture</td>
 		<td rowspan=3>✓</td>
 		<td><b>ML-DSA</b><br/>(CRYSTALS-<br/>Dilithium)</td>
-		<td>44, <b>65</b>, 87</td>
+		<td><s>44</s>, <b>65</b>, 87</td>
 	</tr><tr>
 		<td>SLH-DSA<br/>(SPHINCS+)</td>
-		<td>SHA-2/SHAKE, <b>s</b>/f:<br/>128, <b>192</b>, 256</td>
+		<td>SHA-2/SHAKE, <b>s</b>/f:<br/><s>128</s>, <b>192</b>, 256</td>
 	</tr><tr>
 		<td>FALCON</td>
-		<td><b>512</b>, 512-P,<br/>1024, 1024-P</td>
+		<td><s>512</s>, <s>512-P</s>,<br/><b>1024</b>, 1024-P</td>
 	</tr><tr>
 		<td rowspan=2>✕</td>
 		<td><b>Ed448</b></td>
 		<td>224</td>
 	</tr><tr>
-		<td>Ed25519</td>
-		<td>128</td>
+		<td><s>Ed25519</s></td>
+		<td><s>128</s></td>
+	</tr><tr>
+		<td rowspan=3>Both</td>
+		<td rowspan=3>✕</td>
+		<td><b>NIST P</b></td>
+		<td><s>256</s>, <b>384</b>, 521</td>
+	</tr><tr>
+		<td>RSA</td>
+		<td rowspan=2><s>1024</s>, <s>2048</s>, <b>3072</b>, 4096</td>
+	</tr><tr>
+		<td>ElGamal</td>
 	</tr></tbody>
 </table></div>
 
 - Apart from HQC waiting NIST finalization, all PQ algorithms have been formally published by NIST.
 - Combine PQ with non-PQ asymmetric algorithms, in case either is broken.
+- [Brainpool](https://www.rfc-editor.org/info/rfc5639/) isn't yet as understood by us as the listed choices, hence its absence.
 
 ## Hashing
 Recommended hashing algorithms are listed below. While actual recommendations are marked in bold, order of each entry does not imply preference, and decisions must be also made with strength and availability in mind.
+
+Read the [general purpose hashing](#general-purpose) section for hashing algorithms recommended for key deriviation constructions.
+
+### General-purpose
+<div class="table-wrapper"><table>
+	<thead><tr>
+		<td>Algorithm</td>
+		<td>Configuration</td>
+	</tr></thead>
+	<tbody><tr>
+		<td>SHA2</td>
+		<td><s>256</s>, <s>512/256</s>,<br/><b>384</b>, 512</td>
+	</tr><tr>
+		<td>SHA3</td>
+		<td><s>224</s>, <s>256</s>, <b>384</b>, 512</td>
+	</tr><tr>
+		<td>BLAKE2</td>
+		<td><b>BLAKE2b</b>, 1~<b>48</b>~64 B<br/><s>BLAKE2s</s>, 1~<b>32</b> B</td>
+	</tr><tr>
+		<td><s>BLAKE3</s></td>
+		<td><s>Any</s>, <s>256</s></td>
+	</tr></tbody>
+</table></div>
+
+- K12, Keccak, cSHAKE, SHAKE and TurboSHAKE aren't yet as understood by us as the listed choices, hence their absence.
 
 ### Secret deriviation
 While higher costs increase security, it will impact performance. Balance your parameters based on your need, and benchmark whenever unsure.
@@ -112,27 +149,6 @@ Sources:
 - Time cost: At least 2000 (SHA2-256) or 1000 (SHA2-512).
 - Parallelism: At least 1.
 - Output: 32 bytes.
-
-### General-purpose
-<div class="table-wrapper"><table>
-	<thead><tr>
-		<td>Algorithm</td>
-		<td>Configuration</td>
-	</tr></thead>
-	<tbody><tr>
-		<td>SHA2</td>
-		<td><b>256</b>,<br/>512/256, 384, 512</td>
-	</tr><tr>
-		<td>SHA3</td>
-		<td>224, <b>256</b>, 384, 512</td>
-	</tr><tr>
-		<td>BLAKE2</td>
-		<td><b>BLAKE2b</b>, 1~<b>32</b>~64 B<br/>BLAKE2s, 1~<b>32</b> B</td>
-	</tr><tr>
-		<td>BLAKE3</td>
-		<td>Any, <b>256</b></td>
-	</tr></tbody>
-</table></div>
 
 ## TLS
 This section outlines how we utilize TLS encryption. We generally only recommend TLS 1.3, only falling back to TLS 1.2 when absolutely necessary.
